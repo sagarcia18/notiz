@@ -12,6 +12,11 @@ Phase 6 (MCP server) done on branch `phase-6-mcp` (branched from phase 5).
 Phase 7 (Notion import + search UI) done on branch `phase-7-notion-import` (branched from phase 6).
 Phase 8 (responsive layout for phones and tablets) done on branch `phase-8-responsive` (branched from phase 7). Playwright E2E moved to Phase 9.
 
+## Text export (branch `feat/export-txt`)
+
+- "Export ▾" menu on doc pages (`features/export/`): saves the freshly loaded page, with its database row properties, as a `.txt` file (`pageToText.ts`, `useTextExport.ts`). `downloadText` moved from `bpmn/diagramFiles.ts` to `lib/download.ts`. Tests: `pageToText.test.ts`, `PageExport.test.tsx`.
+- Not tested in the browser yet.
+
 ## Phase 8 - what was built
 
 - No new dependencies, no migration; web only. Breakpoint convention in `lib/breakpoints.ts` (phone < 768px, tablet 768-1024px, touch = `pointer: coarse`) with `useMediaQuery` / `useBreakpoint` / `useCoarsePointer`; details in `docs/ARCHITECTURE.md` ("Responsive layout").
