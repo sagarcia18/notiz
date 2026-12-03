@@ -62,6 +62,34 @@ describe.runIf(edgeAvailable)('render_diagram', () => {
     expect(svg?.type === 'text' ? svg.text : '').toMatch(/^<\?xml[\s\S]*<svg[\s\S]*Go/);
   }, 30_000);
 
+  it('draws an event-based gateway after auto layout', async () => {
+    const page = pageDetailSchema.parse(
+      await mcp.json('create_page', { title: 'Offer', kind: 'bpmn' }),
+    );
+    const diagram = DEFAULT_BPMN_XML.replace(
+      '<bpmn:startEvent id="StartEvent_1" />',
+      '<bpmn:startEvent id="StartEvent_1" />' +
+        '<bpmn:eventBasedGateway id="Wait" name="Wait for answer" />' +
+        '<bpmn:intermediateCatchEvent id="Reply" name="Reply received">' +
+        '<bpmn:messageEventDefinition /></bpmn:intermediateCatchEvent>' +
+        '<bpmn:intermediateCatchEvent id="Timeout" name="3 days">' +
+        '<bpmn:timerEventDefinition /></bpmn:intermediateCatchEvent>' +
+        '<bpmn:sequenceFlow id="F1" sourceRef="StartEvent_1" targetRef="Wait" />' +
+        '<bpmn:sequenceFlow id="F2" sourceRef="Wait" targetRef="Reply" />' +
+        '<bpmn:sequenceFlow id="F3" sourceRef="Wait" targetRef="Timeout" />',
+    );
+    await mcp.json('update_page', { id: page.id, diagram });
+    await mcp.json('layout_diagram', { id: page.id });
+    const result = await mcp.call('render_diagram', { id: page.id, format: 'svg' });
+    const svg = result.content.at(-1);
+    const text = svg?.type === 'text' ? svg.text : '';
+    expect(text).toContain('Wait for answer');
+    expect(text).toContain('Reply received');
+    // bpmn-js draws the gateway as a diamond holding a pentagon (the event-based marker).
+    expect(text).toContain('<polygon points="25,0 50,25 25,50 0,25"');
+    expect(text).toMatch(/<path d="m 18,22 7\.36/);
+  }, 30_000);
+
   it('refuses pages that are not diagrams', async () => {
     const doc = pageDetailSchema.parse(await mcp.json('create_page', { title: 'Notes' }));
     const result = await mcp.call('render_diagram', { id: doc.id });

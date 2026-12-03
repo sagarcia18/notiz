@@ -11,6 +11,11 @@ import {
   requireDiagramPage,
   toBpmnXml,
 } from './bpmnModel.js';
+import {
+  EVENT_GATEWAY_TARGET_MESSAGE,
+  EVENT_GATEWAY_TARGET_RULE,
+  invalidEventGatewayFlows,
+} from './eventGatewayCheck.js';
 import { updatePage } from './pages.service.js';
 
 /**
@@ -53,14 +58,22 @@ function toIssues(
 export async function lintDiagram(db: AppDatabase, id: string): Promise<DiagramIssue[]> {
   const { xml } = requireDiagramPage(db, id);
   const { rootElement, elementsById } = await parseBpmn(xml);
+  // The rules follow incoming/outgoing references, which hand-written XML often leaves out.
+  completeFlowReferences(rootElement);
   const linter = new bpmnlint.Linter({ resolver: new NodeResolver() });
   const results = await linter.lint(rootElement, { extends: 'bpmnlint:recommended' });
+  const gatewayReports = invalidEventGatewayFlows(rootElement).map((flowId): LintReport => ({
+    id: flowId,
+    message: EVENT_GATEWAY_TARGET_MESSAGE,
+    category: 'error',
+  }));
   const names = (elementId: string): string | null => {
     const name = elementsById[elementId]?.name;
     return typeof name === 'string' && name.trim() !== '' ? name : null;
   };
-  const issues = Object.entries(results).flatMap(([rule, reports]) =>
-    toIssues(rule, reports, names),
-  );
+  const issues = [
+    ...Object.entries(results).flatMap(([rule, reports]) => toIssues(rule, reports, names)),
+    ...toIssues(EVENT_GATEWAY_TARGET_RULE, gatewayReports, names),
+  ];
   return issues.sort((a, b) => Number(a.severity === 'warn') - Number(b.severity === 'warn'));
 }

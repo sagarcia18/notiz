@@ -1,5 +1,6 @@
 import {
   DEFAULT_BPMN_XML,
+  type DiagramIssue,
   type PageDetail,
   diagramIssueListSchema,
   extractDiagramLinks,
@@ -7,7 +8,7 @@ import {
 } from '@notiz/shared';
 import type { LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { diagramLinking } from './diagramXml.js';
+import { diagramLinking, eventGatewayDiagram } from './diagramXml.js';
 import { PageApi, errorCode } from './pageApi.js';
 
 const specId = '00000000-0000-4000-8000-0000000000d1';
@@ -108,6 +109,49 @@ describe('diagram layout and lint', () => {
       }),
     );
     expect(issues.some((issue) => issue.rule === 'end-event-required')).toBe(true);
+  });
+
+  async function lint(diagram: string): Promise<DiagramIssue[]> {
+    const page = await createDiagram(diagram);
+    const response = await api.app.inject({
+      method: 'GET',
+      url: `/api/pages/${page.id}/diagram/lint`,
+    });
+    return diagramIssueListSchema.parse(response.json());
+  }
+
+  it('lints flows written without incoming/outgoing references', async () => {
+    const issues = await lint(eventGatewayDiagram());
+    const rules = issues.map((issue) => issue.rule);
+    expect(rules).not.toContain('no-disconnected');
+    expect(rules).not.toContain('event-based-gateway');
+    expect(rules).not.toContain('event-based-gateway-target');
+  });
+
+  it('flags event-based gateway branches that do not wait for an event', async () => {
+    const issues = await lint(
+      eventGatewayDiagram('<bpmn:task id="Remind" name="Send reminder" />'),
+    );
+    expect(issues).toContainEqual(
+      expect.objectContaining({
+        elementId: 'F3',
+        rule: 'event-based-gateway-target',
+        severity: 'error',
+      }),
+    );
+    expect(issues.filter((issue) => issue.rule === 'event-based-gateway-target')).toHaveLength(1);
+  });
+
+  it('lays out an event-based gateway with its branches to the right', async () => {
+    const page = await createDiagram(eventGatewayDiagram());
+    const diagram = pageDetailSchema.parse((await layout(page.id)).json()).diagram ?? '';
+    expect(diagram).toContain('<bpmn:eventBasedGateway id="Wait"');
+    for (const flow of ['F1', 'F2', 'F3', 'F4', 'F5']) {
+      expect(diagram).toContain(`bpmnElement="${flow}"`);
+    }
+    expect(xOf(diagram, 'Wait')).toBeGreaterThan(xOf(diagram, 'Start'));
+    expect(xOf(diagram, 'Reply')).toBeGreaterThan(xOf(diagram, 'Wait'));
+    expect(xOf(diagram, 'Timeout')).toBeGreaterThan(xOf(diagram, 'Wait'));
   });
 
   it('only works on diagram pages', async () => {

@@ -81,7 +81,8 @@ export function registerDiagramTools(server: McpServer, api: NotizApi): void {
       description:
         'Checks a BPMN diagram page with the recommended bpmnlint rules: disconnected ' +
         'elements, missing start or end events, unnamed elements, implicit splits, elements ' +
-        'without shapes and more. Returns issues with elementId, name, rule, message and ' +
+        'without shapes, event-based gateway rules (at least two outgoing flows, no conditions, ' +
+        'each leading to an intermediate catch event or receive task) and more. Returns issues with elementId, name, rule, message and ' +
         'severity (errors first); an empty list means no findings.',
       inputSchema: { id: pageIdSchema.describe('Diagram page id') },
       annotations: { readOnlyHint: true },

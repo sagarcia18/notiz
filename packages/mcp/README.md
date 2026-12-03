@@ -57,6 +57,8 @@ The server reads `NOTIZ_API_URL`, else `API_PORT` from the repo `.env` (default 
 
 Pass `expectedUpdatedAt` (from `get_page`) to `update_page` and `layout_diagram`: a change made in the meantime then gives `conflict` instead of being overwritten.
 
+Event-based gateways (`bpmn:eventBasedGateway`, the plain exclusive kind) are laid out, rendered and validated like other gateways; `validate_diagram` also reports an outgoing flow that does not lead to an intermediate catch event or a receive task (`event-based-gateway-target`).
+
 `render_diagram` needs Microsoft Edge (installed on Windows by default); nothing is downloaded. The first call starts a headless Edge that stays open until the MCP server stops.
 
 `text` is simple Markdown-like input, one block per line: `#`/`##`/`###` headings, `- ` bullets, `1. ` numbered items, `[ ] `/`[x] ` checklist items, everything else a paragraph.

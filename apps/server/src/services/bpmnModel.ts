@@ -71,3 +71,24 @@ export function hasPoolsOrLanes(definitions: ModdleElement): boolean {
     return listOf(root.get('laneSets')).some((set) => listOf(set.get('lanes')).length > 0);
   });
 }
+
+function collectFlowElements(container: ModdleElement, into: ModdleElement[]): void {
+  for (const element of listOf(container.get('flowElements'))) {
+    into.push(element);
+    if (element.get('flowElements') !== undefined) collectFlowElements(element, into);
+  }
+}
+
+/** Every flow element of every process, including those inside sub-processes. */
+export function allFlowElements(definitions: ModdleElement): ModdleElement[] {
+  const elements: ModdleElement[] = [];
+  for (const root of listOf(definitions.get('rootElements'))) {
+    if (root.$type === 'bpmn:Process') collectFlowElements(root, elements);
+  }
+  return elements;
+}
+
+/** The outgoing sequence flows of a flow node (after completeFlowReferences). */
+export function outgoingFlows(node: ModdleElement): ModdleElement[] {
+  return listOf(node.get('outgoing'));
+}
