@@ -52,6 +52,14 @@ export class SaveQueue<T> {
     }
   }
 
+  /** Drops the pending value (e.g. replaced by a newer version from the server). */
+  discard(): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    this.latest = undefined;
+    if (!this.running) this.options.onStatus('saved');
+  }
+
   hasPending(): boolean {
     return this.latest !== undefined || this.running !== undefined;
   }

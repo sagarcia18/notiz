@@ -1,24 +1,29 @@
 import 'bpmn-js/dist/assets/diagram-js.css';
 import 'bpmn-js/dist/assets/bpmn-js.css';
 import 'bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css';
-import { type ChangeEvent, type ReactElement, useRef, useState } from 'react';
+import { type ChangeEvent, type ReactElement, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { saveStatusLabel } from '../editor/saveQueue';
 import styles from './Bpmn.module.css';
+import { DiagramConflict } from './DiagramConflict';
 import { diagramFileName, downloadText } from './diagramFiles';
 import { LinkBadge } from './LinkBadge';
 import { LinkPicker } from './LinkPicker';
 import type { SelectedTask } from './bpmnServices';
 import { useBpmnModeler } from './useBpmnModeler';
 import { useDiagramLinks } from './useDiagramLinks';
-import { useDiagramSave } from './useDiagramSave';
+import { type ReloadDiagram, useDiagramSync } from './useDiagramSync';
 import { useLinkBadges } from './useLinkBadges';
 
 export interface BpmnViewProps {
   pageId: string;
   title: string;
   initialXml: string;
+  /** Version of `initialXml`; later saves are checked against it. */
+  initialUpdatedAt: string;
 }
+
+const notMounted: ReloadDiagram = () => Promise.resolve(false);
 
 const linkButtonText: Record<SelectedTask['targetKind'], string> = {
   page: 'Link page…',
@@ -32,11 +37,20 @@ function linkButtonLabel(selected: SelectedTask): string {
 }
 
 /** BPMN modeler with autosave, import/export and task links. Render with `key={pageId}`. */
-export function BpmnView({ pageId, title, initialXml }: BpmnViewProps): ReactElement {
-  const autosave = useDiagramSave(pageId);
+export function BpmnView({
+  pageId,
+  title,
+  initialXml,
+  initialUpdatedAt,
+}: BpmnViewProps): ReactElement {
+  const reloadRef = useRef<ReloadDiagram>(notMounted);
+  const autosave = useDiagramSync(pageId, initialUpdatedAt, reloadRef);
   const modeler = useBpmnModeler(initialXml, autosave.schedule);
   const { attachCanvas, error, selectedTask, linkSelectedTask } = modeler;
-  const { importXml, exportXml, exportSvg, showBadges } = modeler;
+  const { importXml, reloadXml, exportXml, exportSvg, showBadges } = modeler;
+  useEffect(() => {
+    reloadRef.current = reloadXml;
+  }, [reloadXml]);
   const badges = useLinkBadges(useDiagramLinks(pageId).data, showBadges);
   const [pickerOpen, setPickerOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -93,6 +107,12 @@ export function BpmnView({ pageId, title, initialXml }: BpmnViewProps): ReactEle
           onChange={(event) => void importFile(event)}
         />
       </div>
+      {autosave.conflict && (
+        <DiagramConflict
+          onLoadLatest={() => void autosave.loadLatest()}
+          onKeepMine={() => void autosave.keepMine()}
+        />
+      )}
       {pickerOpen && selectedTask && (
         <LinkPicker
           diagramId={pageId}

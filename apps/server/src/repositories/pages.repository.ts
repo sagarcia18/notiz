@@ -67,10 +67,16 @@ export function insertPage(db: AppDatabase, row: NewPageRow): PageRow {
   return db.insert(pages).values(row).returning().get();
 }
 
+/**
+ * Strictly increasing `updated_at`: two updates in the same millisecond still get
+ * different values, so it can serve as the version for optimistic concurrency.
+ */
+const nextUpdatedAt = sql`max(${now}, strftime('%Y-%m-%dT%H:%M:%fZ', ${pages.updatedAt}, '+0.001 seconds'))`;
+
 export function updatePage(db: AppDatabase, id: string, patch: PagePatch): PageRow {
   return db
     .update(pages)
-    .set({ ...patch, updatedAt: now })
+    .set({ ...patch, updatedAt: nextUpdatedAt })
     .where(eq(pages.id, id))
     .returning()
     .get();

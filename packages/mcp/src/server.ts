@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { NotizApi } from './apiClient.js';
 import { registerDatabaseTools } from './tools/databases.tools.js';
+import { registerDiagramRenderTools } from './tools/diagramRender.tools.js';
 import { registerDiagramTools } from './tools/diagrams.tools.js';
 import { registerPageTools } from './tools/pages.tools.js';
 import { registerQueryTools } from './tools/query.tools.js';
@@ -18,5 +19,6 @@ export function createNotizMcpServer(api: NotizApi): McpServer {
   registerDatabaseTools(server, api);
   registerQueryTools(server, api);
   registerDiagramTools(server, api);
+  registerDiagramRenderTools(server, api);
   return server;
 }

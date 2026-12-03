@@ -28,6 +28,18 @@
   font-size: 13px;
 }
 
+.conflict {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  font-size: 13px;
+  color: var(--error);
+  border: 1px solid var(--error);
+  border-radius: 4px;
+}
+
 .button {
   padding: 2px 8px;
   border: 1px solid var(--border);

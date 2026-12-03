@@ -124,10 +124,21 @@ export function createPage(db: AppDatabase, input: CreatePageInput): PageDetail 
   });
 }
 
+/** Refuses an update based on an old read of the page. */
+function assertUnchanged(current: PageRow, expectedUpdatedAt: string | undefined): void {
+  if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== current.updatedAt) {
+    throw new ConflictError(
+      `Page changed since ${expectedUpdatedAt}; the current version is ${current.updatedAt}. ` +
+        'Read the page again and reapply the change.',
+    );
+  }
+}
+
 export function updatePage(db: AppDatabase, id: string, input: UpdatePageInput): PageDetail {
   return db.transaction(() => {
     const current = requireActivePage(db, id);
-    const { content, properties, diagram, ...fields } = input;
+    const { content, properties, diagram, expectedUpdatedAt, ...fields } = input;
+    assertUnchanged(current, expectedUpdatedAt);
     assertFitsKind(current, input);
     const contentJson = content === undefined ? undefined : JSON.stringify(content);
     const propertiesJson =
