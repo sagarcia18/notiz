@@ -12,6 +12,11 @@ Phase 6 (MCP server) done on branch `phase-6-mcp` (branched from phase 5).
 Phase 7 (Notion import + search UI) done on branch `phase-7-notion-import` (branched from phase 6).
 Phase 8 (responsive layout for phones and tablets) done on branch `phase-8-responsive` (branched from phase 7). Playwright E2E moved to Phase 9.
 
+## Text export (branch `feat/export-txt`)
+
+- "Export ▾" menu on doc pages (`features/export/`): saves the freshly loaded page, with its database row properties, as a `.txt` file (`pageToText.ts`, `useTextExport.ts`). `downloadText` moved from `bpmn/diagramFiles.ts` to `lib/download.ts`. Tests: `pageToText.test.ts`, `PageExport.test.tsx`.
+- Not tested in the browser yet.
+
 ## MCP diagram tools - what was built (branch `feat/mcp-diagram-tools`)
 
 - Approved dependencies: `bpmn-auto-layout`, `bpmnlint`, `bpmn-moddle` (server); `playwright-core` and `bpmn-js` (MCP, same version as the web app). No migration.

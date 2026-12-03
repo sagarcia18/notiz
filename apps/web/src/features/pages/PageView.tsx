@@ -4,6 +4,7 @@ import { DiagramUsages } from '../bpmn/DiagramUsages';
 import { useDiagramUsages } from '../bpmn/useDiagramUsages';
 import { DatabaseView } from '../databases/DatabaseView';
 import { RowProperties } from '../databases/RowProperties';
+import { PageExport } from '../export/PageExport';
 import { PageHeader } from './PageHeader';
 import styles from './PageView.module.css';
 import { usePage, useUpdatePage } from './usePages';
@@ -33,6 +34,7 @@ export function PageView(): ReactElement {
     // Keyed by page so header, panels and editor all start fresh on navigation.
     // Sibling keys must stay unique: equal keys made React leave old headers on screen.
     <article key={page.data.id}>
+      {page.data.kind === 'doc' && <PageExport pageId={page.data.id} />}
       <PageHeader page={page.data} onSave={(input) => updatePage.mutate(input)} />
       {usages.data && <DiagramUsages usages={usages.data} />}
       {updatePage.error && <p className={styles.error}>{updatePage.error.message}</p>}
