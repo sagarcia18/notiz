@@ -51,7 +51,12 @@ export function PageView(): ReactElement {
       )}
       {page.data.kind === 'bpmn' && page.data.diagram !== null && (
         <Suspense fallback={<p className={styles.muted}>Loading diagram…</p>}>
-          <BpmnView pageId={page.data.id} title={page.data.title} initialXml={page.data.diagram} />
+          <BpmnView
+            pageId={page.data.id}
+            title={page.data.title}
+            initialXml={page.data.diagram}
+            initialUpdatedAt={page.data.updatedAt}
+          />
         </Suspense>
       )}
       {page.data.kind === 'doc' && (

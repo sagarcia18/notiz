@@ -7,6 +7,10 @@ export interface AutosaveState<T> {
   status: SaveStatus;
   /** Schedules a debounced save of the latest value. */
   schedule: (value: T) => void;
+  /** Saves the pending value now. */
+  flush: () => Promise<void>;
+  /** Drops the pending value. */
+  discard: () => void;
 }
 
 /**
@@ -34,5 +38,7 @@ export function useSaveQueue<T>(save: (value: T) => Promise<void>): AutosaveStat
   }, [queue]);
 
   const schedule = useCallback((value: T) => queue.schedule(value), [queue]);
-  return { status, schedule };
+  const flush = useCallback(() => queue.flush(), [queue]);
+  const discard = useCallback(() => queue.discard(), [queue]);
+  return { status, schedule, flush, discard };
 }
