@@ -12,6 +12,15 @@ Phase 6 (MCP server) done on branch `phase-6-mcp` (branched from phase 5).
 Phase 7 (Notion import + search UI) done on branch `phase-7-notion-import` (branched from phase 6).
 Phase 8 (responsive layout for phones and tablets) done on branch `phase-8-responsive` (branched from phase 7). Playwright E2E moved to Phase 9.
 
+## MCP diagram tools - what was built (branch `feat/mcp-diagram-tools`)
+
+- Approved dependencies: `bpmn-auto-layout`, `bpmnlint`, `bpmn-moddle` (server); `playwright-core` and `bpmn-js` (MCP, same version as the web app). No migration.
+- Version check: `PATCH /api/pages/:id` takes `expectedUpdatedAt` (409 `conflict` when stale), `updated_at` strictly increases; `update_page` passes it. Tests: `pageVersion.test.ts`, MCP `pages.tools.test.ts`.
+- Diagram editor: saves against the version it read, polls every 5 s / on focus and reloads newer diagrams when it has no unsaved edits; on a conflict shows "Load latest" / "Keep mine". Tests: `BpmnView.sync.test.tsx`, `saveQueue.test.ts` (discard). The fake bpmn-js modeler moved to `features/bpmn/fakeModeler.ts`.
+- `layout_diagram` (`POST /api/pages/:id/diagram/layout`), `validate_diagram` (`GET .../diagram/lint`), `render_diagram` (headless Edge in the MCP process). Tests: `diagramTools.test.ts`, MCP `diagrams.tools.test.ts`, `diagramRender.tools.test.ts` (skipped without Edge).
+- Not tested in the browser by me: the conflict notice and live reload against the real bpmn-js modeler (jsdom uses a fake), and render_diagram from Claude Desktop.
+- Open: the layout drops pools/lanes (refused), and puts every element in one left-to-right flow; the block editor does not send `expectedUpdatedAt` yet, so it can still overwrite a doc page Claude changed while it was open.
+
 ## Phase 8 - what was built
 
 - No new dependencies, no migration; web only. Breakpoint convention in `lib/breakpoints.ts` (phone < 768px, tablet 768-1024px, touch = `pointer: coarse`) with `useMediaQuery` / `useBreakpoint` / `useCoarsePointer`; details in `docs/ARCHITECTURE.md` ("Responsive layout").

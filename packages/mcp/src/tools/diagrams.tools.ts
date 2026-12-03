@@ -1,7 +1,18 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { diagramLinkListSchema, diagramUsageListSchema, pageIdSchema } from '@notiz/shared';
+import {
+  diagramIssueListSchema,
+  diagramLinkListSchema,
+  diagramUsageListSchema,
+  pageDetailSchema,
+  pageIdSchema,
+} from '@notiz/shared';
+import { z } from 'zod';
 import type { NotizApi } from '../apiClient.js';
 import { runTool } from '../toolResult.js';
+
+function diagramPath(id: string): string {
+  return `/api/pages/${encodeURIComponent(id)}/diagram`;
+}
 
 export function registerDiagramTools(server: McpServer, api: NotizApi): void {
   server.registerTool(
@@ -34,5 +45,47 @@ export function registerDiagramTools(server: McpServer, api: NotizApi): void {
       runTool(() =>
         api.get(`/api/pages/${encodeURIComponent(pageId)}/diagram-usages`, diagramUsageListSchema),
       ),
+  );
+
+  server.registerTool(
+    'layout_diagram',
+    {
+      title: 'Auto-layout diagram',
+      description:
+        'Rearranges a BPMN diagram page automatically (left to right) and saves it. Ids, names ' +
+        'and task links stay; only positions change. Use it after adding elements through the ' +
+        'XML. Diagrams with pools or lanes are refused. Check the result with render_diagram.',
+      inputSchema: {
+        id: pageIdSchema.describe('Diagram page id'),
+        expectedUpdatedAt: z
+          .string()
+          .optional()
+          .describe('The updatedAt from your last read; refused with conflict if it changed'),
+      },
+    },
+    ({ id, expectedUpdatedAt }) =>
+      runTool(async () => {
+        const page = await api.post(
+          `${diagramPath(id)}/layout`,
+          { expectedUpdatedAt },
+          pageDetailSchema,
+        );
+        return { id: page.id, title: page.title, updatedAt: page.updatedAt, laidOut: true };
+      }),
+  );
+
+  server.registerTool(
+    'validate_diagram',
+    {
+      title: 'Validate diagram',
+      description:
+        'Checks a BPMN diagram page with the recommended bpmnlint rules: disconnected ' +
+        'elements, missing start or end events, unnamed elements, implicit splits, elements ' +
+        'without shapes and more. Returns issues with elementId, name, rule, message and ' +
+        'severity (errors first); an empty list means no findings.',
+      inputSchema: { id: pageIdSchema.describe('Diagram page id') },
+      annotations: { readOnlyHint: true },
+    },
+    ({ id }) => runTool(() => api.get(`${diagramPath(id)}/lint`, diagramIssueListSchema)),
   );
 }

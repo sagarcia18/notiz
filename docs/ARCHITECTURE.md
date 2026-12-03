@@ -217,44 +217,46 @@ Web only, no data model change. Convention in `apps/web/src/lib/breakpoints.ts`:
 
 All endpoints live under `/api`. Request/response schemas come from `packages/shared`. Errors always use `{ error: { code, message } }` with codes `not_found` (404), `validation_failed` (400), `conflict` (409), `mcp_disabled` (403), `internal` (500).
 
-| Method | Path                            | Phase | Purpose                                                                        |
-| ------ | ------------------------------- | ----- | ------------------------------------------------------------------------------ |
-| GET    | `/api/health`                   | 0     | Server + database liveness                                                     |
-| GET    | `/api/pages/tree`               | 1     | Nested tree of active, non-template pages                                      |
-| POST   | `/api/pages`                    | 1     | Create `{ parentId?, title?, kind? }` as last child (201)                      |
-| GET    | `/api/pages/:id`                | 1     | Page detail                                                                    |
-| PATCH  | `/api/pages/:id`                | 1-5   | Update `{ title?, icon?, content?, diagram?, description? }`                   |
-| POST   | `/api/pages/:id/move`           | 1     | Move `{ parentId, beforeId? \| afterId? }`; 409 on cycles or foreign anchors   |
-| DELETE | `/api/pages/:id`                | 1     | Move page + subtree to trash (204)                                             |
-| GET    | `/api/trash`                    | 1     | Trash roots, newest first                                                      |
-| POST   | `/api/trash/:id/restore`        | 1     | Restore page + subtree trashed with it                                         |
-| DELETE | `/api/trash/:id`                | 1     | Delete page + subtree forever (204)                                            |
-| DELETE | `/api/trash`                    | 1     | Empty trash (204)                                                              |
-| POST   | `/api/pages/:id/attachments`    | 2     | Upload one file (multipart, field `file`, max 50 MB) (201)                     |
-| GET    | `/api/attachments/:id`          | 2     | Download / display an attachment                                               |
-| GET    | `/api/databases/:id`            | 3     | Properties and views of a database                                             |
-| POST   | `/api/databases/:id/properties` | 3     | Add property `{ name, type, options? }` (201)                                  |
-| PATCH  | `/api/properties/:id`           | 3     | Rename, retype or change options (converts row values)                         |
-| DELETE | `/api/properties/:id`           | 3     | Delete property and its values (204); not the title                            |
-| POST   | `/api/databases/:id/views`      | 3     | Add view `{ type, name? }` (201)                                               |
-| PATCH  | `/api/views/:id`                | 3     | Update `{ name?, config? }`                                                    |
-| DELETE | `/api/views/:id`                | 3     | Delete view (204); 409 for the last one                                        |
-| GET    | `/api/views/:id/rows`           | 3     | Rows filtered and sorted by the view                                           |
-| POST   | `/api/databases/:id/rows`       | 3     | Create row `{ title?, properties? }` as last row (201)                         |
-| GET    | `/api/dashboards/:id`           | 4     | Widgets of a dashboard                                                         |
-| POST   | `/api/dashboards/:id/widgets`   | 4     | Add widget `{ config, layout? }` (201)                                         |
-| PUT    | `/api/dashboards/:id/layout`    | 4     | Save positions `{ items: [{ id, layout }] }`; returns the dashboard            |
-| PATCH  | `/api/widgets/:id`              | 4     | Update `{ config?, layout? }`                                                  |
-| DELETE | `/api/widgets/:id`              | 4     | Delete widget (204)                                                            |
-| GET    | `/api/widgets/:id/data`         | 4     | Aggregated `{ state, total, buckets }`                                         |
-| GET    | `/api/pages/:id/diagram-links`  | 5     | Pages linked from a diagram's tasks, with state and row status                 |
-| GET    | `/api/pages/:id/diagram-usages` | 5     | Active diagrams that link to the page (backlinks)                              |
-| GET    | `/api/search?q=&limit=`         | 6     | Full-text search, best rank first (limit 1-50, default 20)                     |
-| POST   | `/api/databases/:id/query`      | 6     | Ad-hoc `{ filters?, sorts?, limit?, offset? }` -> `{ total, rows }`            |
-| GET    | `/api/settings`                 | 6     | `{ mcpEnabled, mcpLastUsedAt }`                                                |
-| PATCH  | `/api/settings`                 | 6     | Update `{ mcpEnabled }`                                                        |
-| POST   | `/api/databases/:id/aggregate`  | 6     | `{ filters?, metric?, metricPropertyId?, groupByPropertyId?, ... }` -> total   |
-| POST   | `/api/import/notion`            | 7     | Import a Notion "Markdown & CSV" zip (multipart `file`) under a new page (201) |
+| Method | Path                            | Phase | Purpose                                                                          |
+| ------ | ------------------------------- | ----- | -------------------------------------------------------------------------------- |
+| GET    | `/api/health`                   | 0     | Server + database liveness                                                       |
+| GET    | `/api/pages/tree`               | 1     | Nested tree of active, non-template pages                                        |
+| POST   | `/api/pages`                    | 1     | Create `{ parentId?, title?, kind? }` as last child (201)                        |
+| GET    | `/api/pages/:id`                | 1     | Page detail                                                                      |
+| PATCH  | `/api/pages/:id`                | 1-5   | Update `{ title?, icon?, content?, diagram?, description?, expectedUpdatedAt? }` |
+| POST   | `/api/pages/:id/move`           | 1     | Move `{ parentId, beforeId? \| afterId? }`; 409 on cycles or foreign anchors     |
+| DELETE | `/api/pages/:id`                | 1     | Move page + subtree to trash (204)                                               |
+| GET    | `/api/trash`                    | 1     | Trash roots, newest first                                                        |
+| POST   | `/api/trash/:id/restore`        | 1     | Restore page + subtree trashed with it                                           |
+| DELETE | `/api/trash/:id`                | 1     | Delete page + subtree forever (204)                                              |
+| DELETE | `/api/trash`                    | 1     | Empty trash (204)                                                                |
+| POST   | `/api/pages/:id/attachments`    | 2     | Upload one file (multipart, field `file`, max 50 MB) (201)                       |
+| GET    | `/api/attachments/:id`          | 2     | Download / display an attachment                                                 |
+| GET    | `/api/databases/:id`            | 3     | Properties and views of a database                                               |
+| POST   | `/api/databases/:id/properties` | 3     | Add property `{ name, type, options? }` (201)                                    |
+| PATCH  | `/api/properties/:id`           | 3     | Rename, retype or change options (converts row values)                           |
+| DELETE | `/api/properties/:id`           | 3     | Delete property and its values (204); not the title                              |
+| POST   | `/api/databases/:id/views`      | 3     | Add view `{ type, name? }` (201)                                                 |
+| PATCH  | `/api/views/:id`                | 3     | Update `{ name?, config? }`                                                      |
+| DELETE | `/api/views/:id`                | 3     | Delete view (204); 409 for the last one                                          |
+| GET    | `/api/views/:id/rows`           | 3     | Rows filtered and sorted by the view                                             |
+| POST   | `/api/databases/:id/rows`       | 3     | Create row `{ title?, properties? }` as last row (201)                           |
+| GET    | `/api/dashboards/:id`           | 4     | Widgets of a dashboard                                                           |
+| POST   | `/api/dashboards/:id/widgets`   | 4     | Add widget `{ config, layout? }` (201)                                           |
+| PUT    | `/api/dashboards/:id/layout`    | 4     | Save positions `{ items: [{ id, layout }] }`; returns the dashboard              |
+| PATCH  | `/api/widgets/:id`              | 4     | Update `{ config?, layout? }`                                                    |
+| DELETE | `/api/widgets/:id`              | 4     | Delete widget (204)                                                              |
+| GET    | `/api/widgets/:id/data`         | 4     | Aggregated `{ state, total, buckets }`                                           |
+| GET    | `/api/pages/:id/diagram-links`  | 5     | Pages linked from a diagram's tasks, with state and row status                   |
+| GET    | `/api/pages/:id/diagram-usages` | 5     | Active diagrams that link to the page (backlinks)                                |
+| POST   | `/api/pages/:id/diagram/layout` | MCP   | Auto layout `{ expectedUpdatedAt? }` (bpmn-auto-layout); 400 with pools/lanes    |
+| GET    | `/api/pages/:id/diagram/lint`   | MCP   | bpmnlint (recommended) issues `{ elementId, name, rule, message, severity }`     |
+| GET    | `/api/search?q=&limit=`         | 6     | Full-text search, best rank first (limit 1-50, default 20)                       |
+| POST   | `/api/databases/:id/query`      | 6     | Ad-hoc `{ filters?, sorts?, limit?, offset? }` -> `{ total, rows }`              |
+| GET    | `/api/settings`                 | 6     | `{ mcpEnabled, mcpLastUsedAt }`                                                  |
+| PATCH  | `/api/settings`                 | 6     | Update `{ mcpEnabled }`                                                          |
+| POST   | `/api/databases/:id/aggregate`  | 6     | `{ filters?, metric?, metricPropertyId?, groupByPropertyId?, ... }` -> total     |
+| POST   | `/api/import/notion`            | 7     | Import a Notion "Markdown & CSV" zip (multipart `file`) under a new page (201)   |
 
 `PATCH /api/pages/:id` also accepts `properties` for database rows (Phase 3). Templates come later.
 
@@ -273,6 +275,8 @@ All endpoints live under `/api`. Request/response schemas come from `packages/sh
 - Tools: `list_page_tree`, `get_page`, `search_pages`, `create_page`, `update_page`, `move_page`, `trash_page` (`tools/pages.tools.ts`); `get_database`, `list_database_rows`, `create_database_row`, `update_database_row`, `add_database_property` (`tools/databases.tools.ts`); `query_database`, `aggregate_database` (`tools/query.tools.ts`: properties and options by name, resolved to ids in `queryNames.ts` with errors that list the valid names; rows come back keyed by property name with option names); `get_diagram_links`, `get_diagram_usages` (`tools/diagrams.tools.ts`).
 - Documents: `get_page` adds a plain-text `text` next to the BlockNote `content`; `create_page` / `update_page` accept either `content` (BlockNote blocks) or `text`, which `textToBlocks` turns into headings, list, checklist and paragraph blocks. Both replace the whole document.
 - Diagrams are read and written as XML through `update_page { diagram }`; links are `notiz:pageId` attributes in that XML, resolved by the diagram-links endpoints.
+- Diagram tools (`tools/diagrams.tools.ts`, `tools/diagramRender.tools.ts`): `layout_diagram` and `validate_diagram` call the layout/lint endpoints; the server parses the XML with `bpmn-moddle` (`services/bpmnModel.ts`), fills in the `incoming`/`outgoing` references implied by sequence flows (hand-written XML often omits them and bpmn-auto-layout only follows those), refuses pools/lanes (the layout would drop them) and saves through `updatePage` with the version it read. Typings for these untyped libraries are in `apps/server/src/types/bpmn-modules.d.ts`. `render_diagram` runs in the MCP process: `playwright-core` drives the installed Microsoft Edge (`channel: 'msedge'`, no browser download) headless, loads the bpmn-js viewer bundle, imports the XML, sizes the viewport to the diagram, fits it and returns a PNG (MCP image content) or the SVG. One browser is started lazily and closed when the stdio transport closes (stdin end, SIGINT/SIGTERM). Without Edge the tool answers `render_unavailable` and its tests are skipped.
+- Optimistic concurrency: `PATCH /api/pages/:id` takes an optional `expectedUpdatedAt` and answers 409 `conflict` when the stored `updated_at` differs, so Claude never overwrites newer work (`update_page` and `layout_diagram` pass it). `updated_at` is strictly increasing (`max(now, previous + 1 ms)`), so two saves within one millisecond still differ. The diagram editor (`useDiagramSync`) saves against the version it read, polls the page every 5 s and on focus, shows a newer stored diagram when it has no unsaved edits (`reloadXml`, no save), and on a 409 with unsaved edits offers "Load latest" (discard local edits) or "Keep mine" (save over the newer version). The block editor does not send a version yet.
 - MCP access switch: `NotizApi` sends `X-Notiz-Client: mcp` on every request. An `onRequest` hook (`settings.routes`) refuses such requests with `mcp_disabled` (403) while `mcp_enabled` is off and otherwise records the time of the last MCP request (in memory, `McpActivity`; reset on server restart). Requests without the header (the web app) are never affected. The web sidebar footer (`features/settings`: `McpAccess` -> `McpSwitch`, `useSettings` polled every 30 s) shows the switch and "last used". This is a convenience switch, not security: any local program can omit the header.
 - API error answers become tool results with `isError` and the text `code: message`; an unreachable server is reported as `unreachable`. Invalid arguments are rejected by the SDK from the tool's Zod schema.
 - Tests (`packages/mcp/test`) connect a real MCP `Client` over `InMemoryTransport` to the server, whose `fetch` is routed into `buildApp(...).inject` on an in-memory database.
