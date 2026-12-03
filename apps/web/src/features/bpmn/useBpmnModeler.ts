@@ -11,6 +11,7 @@ import {
   selectedTaskOf,
   setPageLink,
 } from './bpmnServices';
+import { eventGatewayPaletteModule } from './eventGatewayPalette';
 
 export interface BpmnModelerHandle {
   /** Callback ref for the element the modeler draws into. */
@@ -71,7 +72,11 @@ export function useBpmnModeler(
 
   useEffect(() => {
     if (!container) return undefined;
-    const modeler = new Modeler({ container, moddleExtensions: { notiz: notizModdleExtension } });
+    const modeler = new Modeler({
+      container,
+      additionalModules: [eventGatewayPaletteModule],
+      moddleExtensions: { notiz: notizModdleExtension },
+    });
     modelerRef.current = modeler;
     const emitChange = async (): Promise<void> => {
       const { xml } = await modeler.saveXML({ format: true });
