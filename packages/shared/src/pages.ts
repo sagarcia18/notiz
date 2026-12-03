@@ -69,10 +69,19 @@ export const updatePageInputSchema = z
     diagram: diagramXmlSchema.optional(),
     /** `database` pages only: plain text, also used in full-text search. */
     description: descriptionSchema.optional(),
+    /**
+     * Optimistic concurrency: the `updatedAt` the caller read. The update is refused
+     * with `conflict` when the page changed since then, so no one overwrites newer work.
+     */
+    expectedUpdatedAt: z.string().optional(),
   })
-  .refine((input) => Object.values(input).some((value) => value !== undefined), {
-    message: 'Nothing to update',
-  });
+  .refine(
+    (input) =>
+      Object.entries(input).some(
+        ([key, value]) => key !== 'expectedUpdatedAt' && value !== undefined,
+      ),
+    { message: 'Nothing to update' },
+  );
 
 export type UpdatePageInput = z.infer<typeof updatePageInputSchema>;
 

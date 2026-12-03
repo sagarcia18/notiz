@@ -25,6 +25,8 @@ export interface BpmnModelerHandle {
   showBadges: (hosts: ReadonlyMap<string, HTMLElement>) => void;
   /** Replaces the diagram; resolves to false (and sets `error`) when the XML is invalid. */
   importXml: (xml: string) => Promise<boolean>;
+  /** Shows a stored diagram (e.g. a newer version) without reporting it as a change. */
+  reloadXml: (xml: string) => Promise<boolean>;
   exportXml: () => Promise<string>;
   exportSvg: () => Promise<string>;
 }
@@ -116,6 +118,14 @@ export function useBpmnModeler(
     [show],
   );
 
+  const reloadXml = useCallback(
+    async (xml: string) => {
+      const modeler = modelerRef.current;
+      return modeler ? show(modeler, xml) : false;
+    },
+    [show],
+  );
+
   const exportXml = useCallback(async () => {
     const result = await modelerRef.current?.saveXML({ format: true });
     return result?.xml ?? initialXmlRef.current;
@@ -133,6 +143,7 @@ export function useBpmnModeler(
     linkSelectedTask,
     showBadges,
     importXml,
+    reloadXml,
     exportXml,
     exportSvg,
   };

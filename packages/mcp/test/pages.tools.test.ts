@@ -36,14 +36,17 @@ describe('page tools', () => {
       'get_diagram_links',
       'get_diagram_usages',
       'get_page',
+      'layout_diagram',
       'list_database_rows',
       'list_page_tree',
       'move_page',
       'query_database',
+      'render_diagram',
       'search_pages',
       'trash_page',
       'update_database_row',
       'update_page',
+      'validate_diagram',
     ]);
   });
 
@@ -82,6 +85,21 @@ describe('page tools', () => {
       text: 'Only line',
     });
     expect(updated).toMatchObject({ title: 'Final', icon: '📝', text: 'Only line' });
+  });
+
+  it('refuses an update based on an old read so newer work is kept', async () => {
+    const page = await createPage({ title: 'Draft' });
+    const read = pageDetailSchema.parse(await mcp.json('get_page', { id: page.id }));
+    await mcp.json('update_page', { id: page.id, title: 'User edit' });
+
+    const stale = await mcp.call('update_page', {
+      id: page.id,
+      title: 'Claude edit',
+      expectedUpdatedAt: read.updatedAt,
+    });
+    expect(stale.isError).toBe(true);
+    expect(textOf(stale)).toMatch(/^conflict: Page changed since .*Read the page again/);
+    expect(await mcp.json('get_page', { id: page.id })).toMatchObject({ title: 'User edit' });
   });
 
   it('rejects text together with content', async () => {

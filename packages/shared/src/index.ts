@@ -15,3 +15,4 @@ export * from './search.js';
 export * from './databaseQuery.js';
 export * from './settings.js';
 export * from './notionImport.js';
+export * from './diagramTools.js';

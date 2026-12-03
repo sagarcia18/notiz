@@ -41,14 +41,21 @@ const updateShape = {
     .describe('Replaces the whole document with BlockNote blocks (as returned by get_page)'),
   diagram: z.string().optional().describe('Diagram pages only: the whole BPMN 2.0 XML'),
   description: z.string().max(2000).optional().describe('Database pages only'),
+  expectedUpdatedAt: z
+    .string()
+    .optional()
+    .describe(
+      'The updatedAt from your last get_page. The change is refused with "conflict" if the ' +
+        'page changed since then (e.g. the user edited it); then read it again and reapply.',
+    ),
 };
 
 type UpdateArgs = { [K in keyof typeof updateShape]: z.infer<(typeof updateShape)[K]> };
 
 function toUpdateInput(args: UpdateArgs): UpdatePageInput {
-  const { title, icon, text, content, diagram, description } = args;
+  const { title, icon, text, content, diagram, description, expectedUpdatedAt } = args;
   const blocks = text === undefined ? content : textToBlocks(text);
-  return { title, icon, content: blocks, diagram, description };
+  return { title, icon, content: blocks, diagram, description, expectedUpdatedAt };
 }
 
 export function registerPageTools(server: McpServer, api: NotizApi): void {
@@ -132,6 +139,7 @@ export function registerPageTools(server: McpServer, api: NotizApi): void {
       description:
         'Changes a page: title, icon, document (text or content, replaces the whole ' +
         'document), diagram XML (bpmn pages) or description (database pages). ' +
+        'Always pass expectedUpdatedAt from get_page so you never overwrite newer work. ' +
         'Database row values are changed with update_database_row.',
       inputSchema: updateShape,
     },

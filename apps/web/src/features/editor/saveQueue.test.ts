@@ -27,6 +27,18 @@ describe('SaveQueue', () => {
     return new SaveQueue({ save, delayMs: 500, onStatus: (status) => statuses.push(status) });
   }
 
+  it('drops a discarded value without saving it', async () => {
+    const save = vi.fn(() => Promise.resolve());
+    const queue = createQueue(save);
+    queue.schedule('a');
+    queue.discard();
+    await vi.advanceTimersByTimeAsync(1000);
+    await queue.flush();
+    expect(save).not.toHaveBeenCalled();
+    expect(queue.hasPending()).toBe(false);
+    expect(statuses.at(-1)).toBe('saved');
+  });
+
   it('saves only the latest value after the delay', async () => {
     const save = vi.fn(() => Promise.resolve());
     const queue = createQueue(save);
