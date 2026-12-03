@@ -12,6 +12,7 @@ import {
   setPageLink,
 } from './bpmnServices';
 import { eventGatewayPaletteModule } from './eventGatewayPalette';
+import { eventGatewayReplaceModule } from './eventGatewayReplace';
 
 export interface BpmnModelerHandle {
   /** Callback ref for the element the modeler draws into. */
@@ -74,7 +75,7 @@ export function useBpmnModeler(
     if (!container) return undefined;
     const modeler = new Modeler({
       container,
-      additionalModules: [eventGatewayPaletteModule],
+      additionalModules: [eventGatewayPaletteModule, eventGatewayReplaceModule],
       moddleExtensions: { notiz: notizModdleExtension },
     });
     modelerRef.current = modeler;

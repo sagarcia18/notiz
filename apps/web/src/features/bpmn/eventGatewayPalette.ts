@@ -1,3 +1,5 @@
+import { eventGatewayAttrs, eventGatewayIconUrl } from './eventGatewayKinds';
+
 /** The parts of diagram-js palette services this module uses. */
 interface PaletteEntry {
   group: string;
@@ -26,17 +28,7 @@ interface ElementFactory {
 const EXCLUSIVE_GATEWAY_ENTRY = 'create.exclusive-gateway';
 export const EVENT_GATEWAY_ENTRY = 'create.event-based-gateway';
 
-/**
- * Diamond, double circle and pentagon: the plain (non-instantiating) event-based gateway.
- * The bpmn-font glyph lacks the circles, so the palette gets its own icon.
- */
-const ICON_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" width="30" height="30" fill="none" stroke="#22242a">' +
-  '<path d="M25 2 48 25 25 48 2 25Z" stroke-width="2.5"/>' +
-  '<circle cx="25" cy="25" r="13" stroke-width="1.5"/><circle cx="25" cy="25" r="10" stroke-width="1.5"/>' +
-  '<path d="M25 18.5 31.2 23 28.8 30.3H21.2L18.8 23Z" stroke-width="2"/></svg>';
-
-const ICON_URL = `data:image/svg+xml;utf8,${encodeURIComponent(ICON_SVG)}`;
+const ICON_URL = eventGatewayIconUrl('plain', 30);
 
 /** Inserts the event-based gateway right after the normal gateway (or at the end). */
 export function withEventGateway(entries: PaletteEntries, entry: PaletteEntry): PaletteEntries {
@@ -62,12 +54,7 @@ class EventGatewayPaletteProvider {
 
   getPaletteEntries(): (entries: PaletteEntries) => PaletteEntries {
     const start = (event: Event): void => {
-      // Same attributes as bpmn-js' own "Event-based gateway" replace option.
-      const shape = this.elementFactory.createShape({
-        type: 'bpmn:EventBasedGateway',
-        eventGatewayType: 'Exclusive',
-        instantiate: false,
-      });
+      const shape = this.elementFactory.createShape({ ...eventGatewayAttrs('plain') });
       this.create.start(event, shape);
     };
     return (entries) =>
